@@ -1,0 +1,1923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DreamBoard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;1,500&family=Caveat:wght@400;600&family=Special+Elite&display=swap" rel="stylesheet">
+  <style>
+    /* ── Reset ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --sidebar-w: 240px;
+      --topbar-h:  56px;
+      --radius:    12px;
+      --radius-lg: 18px;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+      --shadow-md: 0 4px 16px rgba(0,0,0,.10), 0 2px 6px rgba(0,0,0,.06);
+      --shadow-lg: 0 12px 40px rgba(0,0,0,.14), 0 4px 12px rgba(0,0,0,.08);
+      --accent:    #7c5cbf;
+      --accent-lt: #f0ebff;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      overflow: hidden;
+      height: 100vh;
+      background: #f0eff4;
+      color: #1a1a2e;
+    }
+
+    /* ══════════════════════════════════════════
+       THEME CANVAS BACKGROUNDS
+    ══════════════════════════════════════════ */
+    .canvas-notebook {
+      background-color: #fffef9;
+      background-image:
+        /* horizontal ruled lines — very faint */
+        linear-gradient(rgba(180,168,148,.13) 1px, transparent 1px),
+        /* left margin rule — soft blush, barely there */
+        linear-gradient(90deg, rgba(235,180,180,.22) 1px, transparent 1px);
+      background-size: 100% 28px, 100% 100%;
+      background-position: 0 6px, 52px 0;
+    }
+    .canvas-polaroid {
+      background-color: #f7f3ee;
+      background-image: radial-gradient(circle, #d8cfc7 1px, transparent 1px);
+      background-size: 22px 22px;
+    }
+    .canvas-vintage {
+      /* warm rose-parchment — matches the dusty rose-gold swatch */
+      background-color: #f0e0d0;
+      background-image:
+        /* very faint diagonal weave for aged-paper texture */
+        repeating-linear-gradient(
+          45deg,
+          transparent,
+          transparent 18px,
+          rgba(180,130,100,.05) 18px,
+          rgba(180,130,100,.05) 19px
+        ),
+        repeating-linear-gradient(
+          -45deg,
+          transparent,
+          transparent 18px,
+          rgba(160,100,120,.04) 18px,
+          rgba(160,100,120,.04) 19px
+        );
+    }
+    /* ── Japandi: warm off-white, ink dot grid ── */
+    .canvas-japandi {
+      background-color: #f5f0e8;
+      background-image:
+        radial-gradient(circle, rgba(90,80,60,.12) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+
+    /* ── Dopamine: white with scattered colour confetti dots ── */
+    /* ── Coquette: blush pink with subtle lace-dot overlay ── */
+    .canvas-coquette {
+      background-color: #fdf0f4;
+      background-image:
+        radial-gradient(circle, rgba(236,72,153,.10) 1px, transparent 1px),
+        radial-gradient(circle, rgba(236,72,153,.06) 1.5px, transparent 1.5px);
+      background-size: 18px 18px, 36px 36px;
+      background-position: 0 0, 9px 9px;
+    }
+
+    /* ── Maximalist Collage: warm kraft paper ── */
+    .canvas-collage {
+      background-color: #e8dcc8;
+      background-image:
+        repeating-linear-gradient(
+          0deg, transparent, transparent 39px,
+          rgba(140,110,70,.1) 39px, rgba(140,110,70,.1) 40px
+        ),
+        repeating-linear-gradient(
+          90deg, transparent, transparent 39px,
+          rgba(140,110,70,.07) 39px, rgba(140,110,70,.07) 40px
+        );
+    }
+
+    /* ── Galaxy: deep space with star specks ── */
+    .canvas-galaxy {
+      background-color: #0a0618;
+      background-image:
+        radial-gradient(ellipse at 20% 30%, rgba(138,43,226,.35) 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 70%, rgba(72,0,130,.4) 0%, transparent 50%),
+        radial-gradient(ellipse at 50% 10%, rgba(255,105,180,.12) 0%, transparent 40%),
+        /* tiny star field */
+        radial-gradient(circle, rgba(255,255,255,.85) 1px, transparent 1px),
+        radial-gradient(circle, rgba(255,255,255,.6) 1px, transparent 1px),
+        radial-gradient(circle, rgba(255,255,255,.4) 1px, transparent 1px);
+      background-size:
+        100% 100%, 100% 100%, 100% 100%,
+        120px 120px, 200px 200px, 300px 300px;
+      background-position:
+        0 0, 0 0, 0 0,
+        10px 20px, 55px 80px, 130px 40px;
+    }
+    .canvas-kawaii {
+      background: linear-gradient(135deg,#fff0f8,#f0e8ff,#e8f8ff,#fff8e8);
+      background-size: 400% 400%;
+      animation: kawaiiShift 10s ease infinite;
+    }
+    @keyframes kawaiiShift { 0%,100%{background-position:0 50%} 50%{background-position:100% 50%} }
+
+    /* ══════════════════════════════════════════
+       APP SHELL
+    ══════════════════════════════════════════ */
+    #app { display:flex; flex-direction:column; height:100vh; }
+
+    /* ── Top bar ── */
+    #topbar {
+      height: var(--topbar-h);
+      display: flex;
+      align-items: center;
+      padding: 0 20px;
+      gap: 8px;
+      flex-shrink: 0;
+      background: rgba(255,255,255,0.82);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(0,0,0,.07);
+      z-index: 200;
+    }
+
+    /* Logo — no box, just type + a gradient star glyph */
+    #logo {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      text-decoration: none;
+      margin-right: 4px;
+    }
+    #logo-star {
+      /* SVG four-point star rendered as background so we can gradient-fill it */
+      font-size: 1.1rem;
+      line-height: 1;
+      /* gradient text trick */
+      background: linear-gradient(135deg, #7c5cbf, #ec4899);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      flex-shrink: 0;
+      /* slight pop */
+      filter: drop-shadow(0 1px 3px rgba(124,92,191,.35));
+    }
+    #logo-text {
+      font-family: 'Playfair Display', serif;
+      font-style: italic;
+      font-weight: 600;
+      font-size: 1.2rem;
+      /* same gradient as the star so they feel unified */
+      background: linear-gradient(135deg, #5b3fa0, #be185d);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: -.01em;
+    }
+
+    /* Topbar divider */
+    .tb-divider {
+      width: 1px; height: 24px;
+      background: rgba(0,0,0,.1);
+      margin: 0 4px;
+    }
+
+    /* Theme pill chip (current theme indicator) */
+    #theme-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 20px;
+      background: var(--accent-lt);
+      font-size: .75rem;
+      font-weight: 600;
+      color: var(--accent);
+      cursor: pointer;
+      transition: background .15s, box-shadow .15s;
+      border: 1.5px solid transparent;
+      white-space: nowrap;
+    }
+    #theme-pill:hover {
+      background: #e6dcff;
+      border-color: rgba(124,92,191,.2);
+      box-shadow: var(--shadow-sm);
+    }
+    #theme-pill svg { opacity:.7; }
+
+    /* Spacer */
+    #tb-spacer { flex: 1; }
+
+    /* Topbar action buttons — modern ghost + filled styles */
+    .tb-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 16px;
+      height: 36px;
+      border-radius: 10px;
+      font-family: 'Inter', sans-serif;
+      font-size: .8rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: all .15s;
+      white-space: nowrap;
+      letter-spacing: .01em;
+    }
+    .tb-btn:hover  { transform: translateY(-1px); box-shadow: var(--shadow-md); }
+    .tb-btn:active { transform: translateY(0) scale(.97); }
+
+    .tb-btn-ghost {
+      background: transparent;
+      color: #444;
+      border: 1.5px solid rgba(0,0,0,.12);
+    }
+    .tb-btn-ghost:hover { background: #fff; border-color: rgba(0,0,0,.2); }
+
+    .tb-btn-primary {
+      background: linear-gradient(135deg, #7c5cbf, #a855f7);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(124,92,191,.3);
+    }
+    .tb-btn-primary:hover { box-shadow: 0 6px 20px rgba(124,92,191,.4); }
+
+    .tb-btn-success {
+      background: linear-gradient(135deg, #059669, #10b981);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(5,150,105,.25);
+    }
+    .tb-btn-success:hover { box-shadow: 0 6px 20px rgba(5,150,105,.35); }
+
+    .tb-btn-danger {
+      background: transparent;
+      color: #dc2626;
+      border: 1.5px solid rgba(220,38,38,.2);
+    }
+    .tb-btn-danger:hover { background: #fff5f5; border-color: rgba(220,38,38,.4); }
+
+    /* ── Workspace ── */
+    #workspace { display:flex; flex:1; overflow:hidden; }
+
+    /* ── Sidebar ── */
+    #sidebar {
+      width: var(--sidebar-w);
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      background: rgba(255,255,255,.85);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-right: 1px solid rgba(0,0,0,.07);
+      z-index: 100;
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+    #sidebar::-webkit-scrollbar { width: 4px; }
+    #sidebar::-webkit-scrollbar-thumb { background: rgba(0,0,0,.1); border-radius: 2px; }
+
+    /* Sidebar section */
+    .sb-section {
+      padding: 16px 14px 14px;
+    }
+    .sb-section + .sb-section {
+      border-top: 1px solid rgba(0,0,0,.06);
+    }
+    .sb-heading {
+      font-size: .68rem;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: #9ca3af;
+      margin-bottom: 10px;
+    }
+
+    /* Add element buttons */
+    .add-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius);
+      border: 1.5px solid rgba(0,0,0,.08);
+      background: #fff;
+      font-family: 'Inter', sans-serif;
+      font-size: .82rem;
+      font-weight: 600;
+      color: #374151;
+      cursor: pointer;
+      transition: all .15s;
+      margin-bottom: 7px;
+    }
+    .add-btn:last-child { margin-bottom: 0; }
+    .add-btn:hover {
+      background: var(--accent-lt);
+      border-color: rgba(124,92,191,.25);
+      color: var(--accent);
+      transform: translateX(2px);
+    }
+    .add-btn:active { transform: scale(.97); }
+    .add-btn-icon {
+      width: 28px; height: 28px;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+    .add-btn-icon.img  { background: #fef3c7; }
+    .add-btn-icon.txt  { background: #dbeafe; }
+
+    /* Sticker grid */
+    .sticker-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .sticker-item {
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      background: #fff;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all .15s;
+      border: 1.5px solid rgba(0,0,0,.07);
+    }
+    .sticker-item:hover {
+      transform: scale(1.18) rotate(-4deg);
+      background: var(--accent-lt);
+      border-color: rgba(124,92,191,.3);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Sidebar footer info */
+    #sb-footer {
+      margin-top: auto;
+      padding: 14px;
+      border-top: 1px solid rgba(0,0,0,.06);
+    }
+    #sb-footer .hint {
+      font-size: .7rem;
+      color: #9ca3af;
+      line-height: 1.5;
+    }
+    #sb-footer .hint strong { color: #6b7280; }
+
+    /* ── Canvas wrapper ── */
+    #canvas-wrapper {
+      flex: 1;
+      overflow: auto;
+      position: relative;
+    }
+    #board-canvas {
+      position: relative;
+      min-width: 1200px;
+      min-height: 800px;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* ══════════════════════════════════════════
+       THEME SELECTION — FULL-SCREEN IMMERSIVE
+    ══════════════════════════════════════════ */
+
+    /* The whole viewport IS the welcome screen — no card sitting on gray */
+    #theme-screen {
+      position: fixed; inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      /* soft animated dreamy gradient — matches the app's soul */
+      background: linear-gradient(135deg, #e8d5f5 0%, #fce4ec 25%, #e3f2fd 55%, #f3e5f5 80%, #fce4ec 100%);
+      background-size: 400% 400%;
+      animation: welcomeBg 12s ease infinite;
+      gap: 0;
+      overflow: hidden;
+    }
+    @keyframes welcomeBg {
+      0%   { background-position: 0%   50%; }
+      50%  { background-position: 100% 50%; }
+      100% { background-position: 0%   50%; }
+    }
+
+    /* Decorative blurred blobs in background */
+    #theme-screen::before,
+    #theme-screen::after {
+      content: '';
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      pointer-events: none;
+      opacity: .45;
+    }
+    #theme-screen::before {
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, #c3b1e1, transparent 70%);
+      top: -120px; left: -100px;
+    }
+    #theme-screen::after {
+      width: 420px; height: 420px;
+      background: radial-gradient(circle, #f9a8d4, transparent 70%);
+      bottom: -100px; right: -80px;
+    }
+
+    /* Welcome heading */
+    #ts-heading {
+      position: relative;
+      text-align: center;
+      margin-bottom: 48px;
+      z-index: 1;
+    }
+    #ts-heading h1 {
+      font-family: 'Playfair Display', serif;
+      font-style: italic;
+      font-size: 3rem;
+      font-weight: 600;
+      color: #2d1b4e;
+      letter-spacing: -.02em;
+      line-height: 1.1;
+      margin-bottom: 10px;
+    }
+    #ts-heading p {
+      font-size: .95rem;
+      color: rgba(45,27,78,.55);
+      font-weight: 500;
+      letter-spacing: .01em;
+    }
+
+    /* Theme cards — 2 rows of 4 */
+    #ts-cards {
+      display: grid;
+      grid-template-columns: repeat(4, 108px);
+      gap: 20px 22px;
+      position: relative;
+      z-index: 1;
+      margin-bottom: 48px;
+    }
+
+    /* Each card: just a big rounded swatch + label below */
+    .ts-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      cursor: pointer;
+    }
+
+    /* The swatch — emoji lives here, NO extra inner box */
+    .ts-swatch {
+      width: 108px;
+      height: 108px;
+      border-radius: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.8rem;
+      border: 3px solid transparent;
+      box-shadow: 0 8px 28px rgba(0,0,0,.10), 0 2px 8px rgba(0,0,0,.06);
+      transition: transform .2s cubic-bezier(.34,1.56,.64,1), box-shadow .2s, border-color .15s;
+      position: relative;
+      overflow: hidden;
+    }
+    /* Per-theme swatch backgrounds */
+    .ts-swatch.sw-notebook {
+      background: linear-gradient(150deg, #fffef2 0%, #e8e0cc 100%);
+      border-color: rgba(220,210,190,.6);
+    }
+    .ts-swatch.sw-polaroid {
+      background: linear-gradient(150deg, #ffffff 0%, #ede8e2 100%);
+      border-color: rgba(210,200,190,.6);
+    }
+    /* Vintage: pale blush fill — the rose-gold lives in the border only */
+    .ts-swatch.sw-vintage {
+      background: linear-gradient(150deg, #fef6f0 0%, #f8e8e0 60%, #f0d8d0 100%);
+      border-color: rgba(176,110,100,.45);
+    }
+    .ts-swatch.sw-vintage::after {
+      content:'';
+      position:absolute;inset:0;
+      /* faint diagonal weave to hint at aged paper without dominating */
+      background:
+        repeating-linear-gradient(45deg,  transparent, transparent 10px, rgba(176,110,100,.04) 11px),
+        repeating-linear-gradient(-45deg, transparent, transparent 10px, rgba(160,90,110,.03) 11px);
+      border-radius: inherit;
+    }
+
+    /* Japandi: clean warm white — ink only in the border, minimal dot grid */
+    .ts-swatch.sw-japandi {
+      background: linear-gradient(150deg, #faf8f4 0%, #f2ede4 100%);
+      border-color: rgba(60,50,35,.30);
+    }
+    .ts-swatch.sw-japandi::after {
+      content:'';
+      position:absolute;inset:0;
+      background: radial-gradient(circle, rgba(60,50,35,.07) 1px, transparent 1px);
+      background-size: 16px 16px;
+      border-radius: inherit;
+    }
+
+    /* Coquette: the softest blush — ribbons & roses energy */
+    .ts-swatch.sw-coquette {
+      background: linear-gradient(150deg, #fff5f7 0%, #fce8ef 60%, #f8d8e8 100%);
+      border-color: rgba(219,100,140,.35);
+    }
+    .ts-swatch.sw-coquette::after {
+      content:'';
+      position:absolute;inset:0;
+      /* tiny lace-like diamond grid */
+      background:
+        radial-gradient(circle, rgba(219,100,140,.10) 1px, transparent 1px),
+        radial-gradient(circle, rgba(219,100,140,.06) 1px, transparent 1px);
+      background-size: 14px 14px, 28px 28px;
+      background-position: 0 0, 7px 7px;
+      border-radius: inherit;
+    }
+
+    /* Collage: light kraft parchment — dark border carries the editorial weight */
+    .ts-swatch.sw-collage {
+      background: linear-gradient(150deg, #faf5e8 0%, #f2e8d0 60%, #ead8b8 100%);
+      border-color: rgba(80,55,20,.40);
+    }
+    .ts-swatch.sw-collage::after {
+      content:'';
+      position:absolute;inset:0;
+      background:
+        repeating-linear-gradient(0deg,  transparent, transparent 9px, rgba(100,70,20,.07) 10px),
+        repeating-linear-gradient(90deg, transparent, transparent 9px, rgba(100,70,20,.05) 10px);
+      border-radius: inherit;
+    }
+
+    /* Galaxy: soft periwinkle fill — darkness is in the deep border, stars in overlay */
+    .ts-swatch.sw-galaxy {
+      background: linear-gradient(150deg, #f2edff 0%, #e4d8ff 55%, #d8e4ff 100%);
+      border-color: rgba(90,40,180,.50);
+    }
+    .ts-swatch.sw-galaxy::after {
+      content:'';
+      position:absolute;inset:0;
+      background:
+        radial-gradient(ellipse at 35% 40%, rgba(138,43,226,.12) 0%, transparent 60%),
+        /* tiny star specks on light background */
+        radial-gradient(circle, rgba(90,40,180,.55) 1px, transparent 1px),
+        radial-gradient(circle, rgba(90,40,180,.35) 1px, transparent 1px);
+      background-size: 100% 100%, 28px 28px, 48px 48px;
+      background-position: 0 0, 6px 9px, 20px 26px;
+      border-radius: inherit;
+    }
+    .ts-swatch.sw-kawaii {
+      background: linear-gradient(150deg, #ffd6e8 0%, #c8b2f0 50%, #b5e8d4 100%);
+      border-color: rgba(200,178,240,.5);
+    }
+
+    /* Subtle texture lines for notebook/polaroid */
+    .ts-swatch.sw-notebook::after {
+      content:'';
+      position:absolute;inset:0;
+      background: repeating-linear-gradient(transparent, transparent 11px, rgba(180,170,150,.18) 12px);
+      border-radius: inherit;
+    }
+    .ts-swatch.sw-polaroid::after {
+      content:'';
+      position:absolute;inset:0;
+      background: radial-gradient(circle at 70% 30%, rgba(255,255,255,.7) 0%, transparent 60%);
+      border-radius: inherit;
+    }
+
+    .ts-card:hover .ts-swatch {
+      transform: translateY(-6px) scale(1.04);
+      box-shadow: 0 20px 48px rgba(0,0,0,.16), 0 4px 12px rgba(0,0,0,.08);
+    }
+    .ts-card.active .ts-swatch {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(124,92,191,.2), 0 16px 40px rgba(0,0,0,.14);
+      transform: translateY(-4px) scale(1.02);
+    }
+
+    /* Theme label below swatch */
+    .ts-label {
+      font-size: .8rem;
+      font-weight: 700;
+      color: rgba(45,27,78,.65);
+      letter-spacing: .03em;
+      transition: color .15s;
+    }
+    .ts-card.active .ts-label {
+      color: var(--accent);
+    }
+
+    /* CTA button */
+    #ts-cta {
+      position: relative;
+      z-index: 1;
+      padding: 14px 40px;
+      border-radius: 16px;
+      font-family: 'Inter', sans-serif;
+      font-size: .95rem;
+      font-weight: 700;
+      color: #fff;
+      background: linear-gradient(135deg, #7c5cbf, #a855f7);
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 4px 20px rgba(124,92,191,.4), 0 1px 4px rgba(0,0,0,.1);
+      letter-spacing: .02em;
+      transition: all .2s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    #ts-cta:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 32px rgba(124,92,191,.5);
+    }
+    #ts-cta:active { transform: scale(.97); }
+
+    /* ── CHANGE THEME MODAL (in-editor) ── */
+    #theme-modal-overlay {
+      position: fixed; inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      background: rgba(10,8,20,.5);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+    #theme-modal-overlay.open { display:flex; }
+
+    .theme-modal-box {
+      background: #fff;
+      border-radius: 24px;
+      padding: 28px 24px 24px;
+      width: 520px;
+      max-width: calc(100vw - 32px);
+      box-shadow: var(--shadow-lg);
+      animation: slideUp .25s cubic-bezier(.34,1.56,.64,1);
+    }
+    @keyframes slideUp {
+      from { transform:translateY(20px); opacity:0; }
+      to   { transform:translateY(0);    opacity:1; }
+    }
+    .theme-modal-box h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.4rem;
+      color: #1a1a2e;
+      margin-bottom: 4px;
+    }
+    .theme-modal-box .sub {
+      font-size: .82rem;
+      color: #9ca3af;
+      margin-bottom: 22px;
+    }
+    .theme-modal-box .sub span { color: var(--accent); font-weight:600; }
+
+    /* Change-theme modal — 4-col grid, smaller swatches */
+    #change-theme-cards {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+    #change-theme-cards .ts-swatch {
+      width: 72px;
+      height: 72px;
+      border-radius: 18px;
+      font-size: 1.9rem;
+    }
+    #change-theme-cards .ts-label {
+      font-size: .7rem;
+    }
+    /* Widen modal to fit 8 cards comfortably */
+    .theme-modal-box { width: 600px; }
+
+    .theme-modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      padding-top: 18px;
+      border-top: 1px solid #f3f4f6;
+    }
+    .modal-btn {
+      padding: 9px 20px;
+      border-radius: 10px;
+      font-family: 'Inter', sans-serif;
+      font-size: .83rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: all .15s;
+    }
+    .modal-btn-secondary { background:#f3f4f6; color:#374151; }
+    .modal-btn-secondary:hover { background:#e5e7eb; }
+    .modal-btn-primary {
+      background: linear-gradient(135deg,#7c5cbf,#a855f7);
+      color:#fff;
+      box-shadow: 0 2px 8px rgba(124,92,191,.3);
+    }
+    .modal-btn-primary:hover { box-shadow: 0 6px 20px rgba(124,92,191,.4); transform:translateY(-1px); }
+
+    /* ══════════════════════════════════════════
+       BOARD ELEMENTS
+    ══════════════════════════════════════════ */
+    .board-el {
+      position: absolute;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+      transition: box-shadow .15s;
+    }
+    .board-el:active { cursor: grabbing; }
+    .board-el:hover:not(.selected) { box-shadow: 0 8px 28px rgba(0,0,0,.16) !important; }
+    .board-el.selected .el-inner {
+      outline: 2px solid rgba(124,92,191,.75);
+      outline-offset: 2px;
+    }
+
+    .el-inner {
+      width: 100%; height: 100%;
+      position: relative;
+      overflow: visible;
+    }
+
+    /* Controls bar */
+    .el-controls {
+      position: absolute;
+      top: -44px; left: 50%;
+      transform: translateX(-50%);
+      display: none;
+      align-items: center;
+      background: #1a1a2e;
+      border-radius: 12px;
+      padding: 5px 6px;
+      gap: 2px;
+      box-shadow: var(--shadow-md);
+      white-space: nowrap;
+      z-index: 10;
+    }
+    .board-el.selected .el-controls { display: flex; }
+
+    .ctrl-btn {
+      width: 28px; height: 28px;
+      background: transparent;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      color: #d1d5db;
+      font-size: .8rem;
+      transition: all .12s;
+    }
+    .ctrl-btn:hover { background: rgba(255,255,255,.15); color: #fff; }
+    .ctrl-btn.del:hover { background: rgba(239,68,68,.25); color: #fca5a5; }
+
+    .ctrl-divider { width:1px; height:16px; background:rgba(255,255,255,.12); margin:0 2px; }
+
+    /* Resize handle */
+    .resize-handle {
+      position: absolute;
+      bottom: -5px; right: -5px;
+      width: 12px; height: 12px;
+      background: var(--accent);
+      border-radius: 50%;
+      cursor: se-resize;
+      display: none;
+      border: 2.5px solid #fff;
+      z-index: 11;
+      box-shadow: var(--shadow-sm);
+    }
+    .board-el.selected .resize-handle { display: block; }
+
+    /* Rotate handle */
+    .rotate-handle {
+      position: absolute;
+      top: -32px; left: 50%;
+      transform: translateX(-50%);
+      width: 20px; height: 20px;
+      background: var(--accent);
+      border-radius: 50%;
+      cursor: grab;
+      display: none;
+      border: 2.5px solid #fff;
+      z-index: 11;
+      align-items: center;
+      justify-content: center;
+      font-size: .7rem;
+      color: #fff;
+      box-shadow: var(--shadow-sm);
+    }
+    .board-el.selected .rotate-handle { display: flex; }
+
+    /* ── Image frames per theme ── */
+    .frame-notebook {
+      background: #fffdf7;
+      border: 1.5px solid #d4c9a8;
+      box-shadow: 2px 4px 14px rgba(0,0,0,.12);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .frame-polaroid {
+      background: #fff;
+      padding: 8px 8px 32px;
+      box-shadow: 0 4px 20px rgba(0,0,0,.18), 0 1px 4px rgba(0,0,0,.1);
+      border-radius: 2px;
+    }
+    .frame-vintage {
+      /* rose-gold double border — matches new dusty rose palette */
+      border: 5px double #b07888;
+      background: #f0ddd4;
+      box-shadow: inset 0 0 14px rgba(160,100,120,.10), 3px 6px 18px rgba(0,0,0,.16);
+    }
+    /* Japandi: thin ink border, washi-tape feel */
+    .frame-japandi {
+      border: 2px solid #2c2416;
+      background: #f5f0e8;
+      box-shadow: 3px 5px 16px rgba(0,0,0,.12);
+      border-radius: 2px;
+    }
+    /* Coquette: soft pink mat with ribbon-pink border */
+    .frame-coquette {
+      background: #fff5f8;
+      border: 3px solid #f0a0c0;
+      padding: 6px 6px 24px;
+      box-shadow: 0 4px 18px rgba(219,100,140,.18), inset 0 0 0 1px rgba(255,200,220,.5);
+      border-radius: 4px;
+    }
+    .frame-coquette .el-img { height: calc(100% - 18px); border-radius: 1px; }
+    /* Collage: torn-edge look via thick rough border */
+    .frame-collage {
+      border: 6px solid #2c2018;
+      background: #e8dcc8;
+      box-shadow: 4px 6px 0 #c8a860, 6px 8px 20px rgba(0,0,0,.25);
+      border-radius: 1px;
+    }
+    /* Galaxy: glowing neon border */
+    .frame-galaxy {
+      border: 2px solid rgba(180,100,255,.6);
+      background: rgba(20,5,50,.85);
+      box-shadow: 0 0 0 1px rgba(255,100,200,.3), 0 0 20px rgba(138,43,226,.5), 0 4px 18px rgba(0,0,0,.4);
+      border-radius: 4px;
+    }
+    .frame-kawaii {
+      border: 3px solid #f9a8d4;
+      border-radius: 18px !important;
+      background: #fff0f8;
+      box-shadow: 0 0 0 2px #e9d5ff, 0 4px 18px rgba(195,177,225,.4);
+    }
+
+    .el-img {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      display: block;
+      border-radius: inherit;
+    }
+    .frame-vintage .el-img { filter: sepia(.2) saturate(.9) contrast(1.04); }
+    .frame-polaroid .el-img { height: calc(100% - 24px); border-radius: 0; }
+
+    /* ── Text element ── */
+    .text-el-content {
+      width: 100%; height: 100%;
+      display: flex; align-items: center; justify-content: center;
+      padding: 10px;
+      word-break: break-word;
+      text-align: center;
+      outline: none;
+      cursor: text;
+      font-size: 1.1rem;
+      line-height: 1.45;
+      overflow: hidden;
+    }
+    .text-notebook  .text-el-content { font-family:'Caveat',cursive; font-size:1.25rem; color:#3d3428; }
+    .text-notebook  .el-inner { background:rgba(255,253,240,.9); border:1.5px dashed #d4c9a0; border-radius:4px; }
+    .text-polaroid  .text-el-content { font-family:'Inter',sans-serif; font-weight:700; font-size:.95rem; color:#374151; }
+    .text-polaroid  .el-inner { background:#fff; border:1px solid #e5e7eb; border-radius:4px; box-shadow:var(--shadow-sm); }
+    .text-vintage   .text-el-content { font-family:'Special Elite',cursive; color:#7a3a50; font-size:1.05rem; }
+    .text-vintage   .el-inner { background:rgba(240,224,214,.92); border:2.5px double #b07888; }
+    /* Japandi: minimal sans, dark ink on warm paper */
+    .text-japandi   .text-el-content { font-family:'Inter',sans-serif; font-weight:500; color:#2c2416; font-size:.95rem; letter-spacing:.02em; }
+    .text-japandi   .el-inner { background:rgba(245,240,232,.95); border:1.5px solid #2c2416; border-radius:2px; }
+    /* Coquette: italic script on pink parchment */
+    .text-coquette  .text-el-content { font-family:'Caveat',cursive; font-weight:600; color:#be185d; font-size:1.25rem; }
+    .text-coquette  .el-inner { background:rgba(255,245,248,.94); border:2px solid #f0a0c0; border-radius:10px; }
+    /* Collage: mixed editorial type */
+    .text-collage   .text-el-content { font-family:'Special Elite',cursive; color:#1a1208; font-size:1.05rem; }
+    .text-collage   .el-inner { background:rgba(232,220,196,.95); border:2px solid #2c2018; border-radius:1px; box-shadow:2px 2px 0 #c8a860; }
+    /* Galaxy: luminous on dark */
+    .text-galaxy    .text-el-content { font-family:'Caveat',cursive; font-weight:600; color:#e8c8ff; font-size:1.3rem; }
+    .text-galaxy    .el-inner { background:rgba(20,5,50,.85); border:1px solid rgba(180,100,255,.5); border-radius:6px; box-shadow:0 0 14px rgba(138,43,226,.4); }
+    .text-kawaii    .text-el-content { font-family:'Caveat',cursive; font-weight:600; color:#be185d; font-size:1.3rem; }
+    .text-kawaii    .el-inner { background:rgba(255,240,248,.92); border:2px solid #f9a8d4; border-radius:14px; }
+
+    /* ── Sticker ── */
+    .sticker-content {
+      width: 100%; height: 100%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 3rem;
+      filter: drop-shadow(0 2px 6px rgba(0,0,0,.15));
+    }
+
+    /* ── Pop-in animation ── */
+    @keyframes popIn {
+      0%   { transform: scale(.45) rotate(-6deg); opacity:0; }
+      65%  { transform: scale(1.07) rotate(1.5deg); opacity:1; }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+    .pop-in { animation: popIn .38s cubic-bezier(.34,1.56,.64,1) both; }
+
+    /* ══════════════════════════════════════════
+       DREAM MODE
+    ══════════════════════════════════════════ */
+    #dream-overlay {
+      position: fixed; inset: 0;
+      z-index: 500;
+      pointer-events: none;
+      display: none;
+    }
+    #dream-overlay.active { display: block; pointer-events: all; }
+
+    #dream-companion {
+      position: absolute;
+      bottom: 32px; right: 32px;
+      background: rgba(255,255,255,.9);
+      backdrop-filter: blur(12px);
+      border-radius: 20px;
+      padding: 14px 20px;
+      font-family: 'Caveat', cursive;
+      font-size: 1.25rem;
+      color: var(--accent);
+      max-width: 260px;
+      text-align: center;
+      cursor: pointer;
+      box-shadow: var(--shadow-md);
+      border: 1.5px solid rgba(124,92,191,.15);
+      animation: float 3.5s ease-in-out infinite;
+      user-select: none;
+    }
+    @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+
+    #dream-exit {
+      position: absolute;
+      top: 20px; right: 20px;
+      display: flex; align-items: center; gap: 6px;
+      font-family: 'Inter', sans-serif;
+      font-size: .8rem;
+      font-weight: 600;
+      color: rgba(255,255,255,.85);
+      background: rgba(0,0,0,.3);
+      backdrop-filter: blur(8px);
+      padding: 8px 16px;
+      border-radius: 20px;
+      cursor: pointer;
+      transition: background .15s;
+    }
+    #dream-exit:hover { background: rgba(0,0,0,.5); }
+
+    /* Kawaii sparkles */
+    .kawaii-sparkle {
+      position: fixed;
+      pointer-events: none;
+      animation: twinkle 2s ease-in-out infinite;
+      z-index: 1;
+    }
+    @keyframes twinkle { 0%,100%{opacity:1;transform:scale(1) rotate(0)} 50%{opacity:.3;transform:scale(.65) rotate(25deg)} }
+
+    /* ══════════════════════════════════════════
+       TEXT INPUT MODAL
+    ══════════════════════════════════════════ */
+    #text-modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,.4);
+      backdrop-filter: blur(8px);
+      z-index: 800;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    #text-modal-overlay.open { display: flex; }
+    #text-modal-box {
+      background: #fff;
+      border-radius: 20px;
+      padding: 28px;
+      width: 380px;
+      max-width: calc(100vw - 32px);
+      box-shadow: var(--shadow-lg);
+      animation: slideUp .22s cubic-bezier(.34,1.56,.64,1);
+    }
+    #text-modal-box h3 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.3rem;
+      color: #1a1a2e;
+      margin-bottom: 4px;
+    }
+    #text-modal-box .sub { font-size:.82rem; color:#9ca3af; margin-bottom:16px; }
+    #modal-textarea {
+      width: 100%;
+      min-height: 90px;
+      border-radius: 12px;
+      border: 1.5px solid #e5e7eb;
+      padding: 12px;
+      font-family: 'Caveat', cursive;
+      font-size: 1.15rem;
+      color: #1a1a2e;
+      resize: vertical;
+      outline: none;
+      transition: border-color .15s;
+    }
+    #modal-textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(124,92,191,.12); }
+    .text-modal-actions { display:flex; gap:8px; justify-content:flex-end; margin-top:14px; }
+
+    /* ══════════════════════════════════════════
+       TOAST
+    ══════════════════════════════════════════ */
+    #toast {
+      position: fixed;
+      bottom: 28px; left: 50%;
+      transform: translateX(-50%) translateY(70px);
+      background: #1a1a2e;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-size: .82rem;
+      font-weight: 600;
+      z-index: 9000;
+      transition: transform .3s cubic-bezier(.34,1.56,.64,1);
+      pointer-events: none;
+      white-space: nowrap;
+      box-shadow: var(--shadow-md);
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* Confirmation modal */
+    #confirm-overlay {
+      position:fixed;inset:0;background:rgba(0,0,0,.4);
+      backdrop-filter:blur(8px);z-index:900;
+      display:none;align-items:center;justify-content:center;
+    }
+    #confirm-overlay.open{display:flex;}
+    #confirm-box{
+      background:#fff;border-radius:20px;padding:28px;
+      width:340px;max-width:calc(100vw - 32px);
+      box-shadow:var(--shadow-lg);
+      animation:slideUp .22s cubic-bezier(.34,1.56,.64,1);
+      text-align:center;
+    }
+    #confirm-box .icon{font-size:2.5rem;margin-bottom:12px;}
+    #confirm-box h3{font-family:'Playfair Display',serif;font-size:1.2rem;margin-bottom:8px;color:#1a1a2e;}
+    #confirm-box p{font-size:.85rem;color:#6b7280;margin-bottom:20px;line-height:1.5;}
+    #confirm-box .actions{display:flex;gap:8px;justify-content:center;}
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════
+     THEME SELECTION — FIRST TIME (full-screen)
+═══════════════════════════════════════ -->
+<div id="theme-screen">
+  <div id="ts-heading">
+    <h1>✦ DreamBoard</h1>
+    <p>Choose your vibe — your creative world awaits</p>
+  </div>
+
+  <!-- Cards are injected by JS into #ts-cards -->
+  <div id="ts-cards"></div>
+
+  <button id="ts-cta" onclick="confirmThemeSelect()">
+    Start Creating
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+  </button>
+</div>
+
+<!-- ═══════════════════════════════════════
+     THEME CHANGE MODAL (in-editor)
+═══════════════════════════════════════ -->
+<div id="theme-modal-overlay">
+  <div class="theme-modal-box">
+    <h2>Change Theme</h2>
+    <p class="sub">Your board content stays — only the <span>look & feel</span> changes</p>
+    <!-- Cards injected by JS -->
+    <div id="change-theme-cards"></div>
+    <div class="theme-modal-actions">
+      <button class="modal-btn modal-btn-secondary" onclick="closeThemeModal()">Cancel</button>
+      <button class="modal-btn modal-btn-primary" onclick="confirmThemeChange()">Apply Theme</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     MAIN APP
+═══════════════════════════════════════ -->
+<div id="app" style="display:none">
+
+  <!-- TOP BAR -->
+  <div id="topbar">
+    <!-- Logo -->
+    <a id="logo" href="#">
+      <span id="logo-star">✦</span>
+      <span id="logo-text">DreamBoard</span>
+    </a>
+
+    <!-- Theme pill (click to change) -->
+    <div class="tb-divider"></div>
+    <div id="theme-pill" onclick="openThemeModal()" title="Change theme">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="3"/><path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+      <span id="theme-pill-label">Notebook</span>
+      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+    </div>
+
+    <div id="tb-spacer"></div>
+
+    <!-- Actions -->
+    <button class="tb-btn tb-btn-ghost" onclick="toggleDreamMode()" id="btn-dream">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      Dream Mode
+    </button>
+    <button class="tb-btn tb-btn-success" onclick="exportBoard()" id="btn-export">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Export
+    </button>
+    <button class="tb-btn tb-btn-danger" onclick="openConfirm()" id="btn-reset">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+      Reset
+    </button>
+  </div>
+
+  <!-- WORKSPACE -->
+  <div id="workspace">
+
+    <!-- SIDEBAR -->
+    <div id="sidebar">
+
+      <!-- Add elements -->
+      <div class="sb-section">
+        <div class="sb-heading">Add to Board</div>
+        <input type="file" id="file-input" accept="image/*" style="display:none" onchange="handleImageUpload(event)"/>
+        <button class="add-btn" onclick="document.getElementById('file-input').click()">
+          <div class="add-btn-icon img">🖼️</div>
+          <div>
+            <div style="font-weight:700;font-size:.83rem">Upload Image</div>
+            <div style="font-size:.7rem;color:#9ca3af;font-weight:400">JPG, PNG, GIF</div>
+          </div>
+        </button>
+        <button class="add-btn" onclick="openTextModal()">
+          <div class="add-btn-icon txt">✏️</div>
+          <div>
+            <div style="font-weight:700;font-size:.83rem">Add Text</div>
+            <div style="font-size:.7rem;color:#9ca3af;font-weight:400">Notes, affirmations</div>
+          </div>
+        </button>
+      </div>
+
+      <!-- Stickers -->
+      <div class="sb-section">
+        <div class="sb-heading">Stickers</div>
+        <div class="sticker-grid" id="sticker-grid"></div>
+      </div>
+
+      <!-- Tips footer -->
+      <div id="sb-footer">
+        <div class="hint">
+          <strong>Tips</strong><br>
+          Click to <strong>select</strong> · Drag to <strong>move</strong><br>
+          ↻ handle to <strong>rotate</strong> · ◼ to <strong>resize</strong><br>
+          <span style="font-size:.65rem;color:#c4b5fd">Del · Ctrl+D · Esc</span>
+        </div>
+      </div>
+
+    </div><!-- /sidebar -->
+
+    <!-- CANVAS -->
+    <div id="canvas-wrapper">
+      <div id="board-canvas" onclick="deselectAll(event)"></div>
+    </div>
+
+  </div><!-- /workspace -->
+</div><!-- /app -->
+
+<!-- ═══════════════════════════════════════
+     DREAM MODE OVERLAY
+═══════════════════════════════════════ -->
+<div id="dream-overlay">
+  <div id="dream-companion" onclick="cycleMessage()">✨ Keep believing in your dreams.</div>
+  <div id="dream-exit" onclick="toggleDreamMode()">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    Exit Dream Mode
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     TEXT INPUT MODAL
+═══════════════════════════════════════ -->
+<div id="text-modal-overlay">
+  <div id="text-modal-box">
+    <h3>Add a Note</h3>
+    <p class="sub">Write an affirmation, goal, or anything that inspires you</p>
+    <textarea id="modal-textarea" placeholder="Your dream starts here…" rows="3"></textarea>
+    <div class="text-modal-actions">
+      <button class="modal-btn modal-btn-secondary" onclick="closeTextModal()">Cancel</button>
+      <button class="modal-btn modal-btn-primary" onclick="confirmText()">Add Note</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     CONFIRM RESET MODAL
+═══════════════════════════════════════ -->
+<div id="confirm-overlay">
+  <div id="confirm-box">
+    <div class="icon">🗑️</div>
+    <h3>Reset DreamBoard?</h3>
+    <p>This will erase all your elements and take you back to theme selection. This cannot be undone.</p>
+    <div class="actions">
+      <button class="modal-btn modal-btn-secondary" onclick="closeConfirm()">Keep it</button>
+      <button class="modal-btn" style="background:#dc2626;color:#fff;box-shadow:0 2px 8px rgba(220,38,38,.3)" onclick="doReset()">Yes, reset</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<!-- ═══════════════════════════════════════
+     JAVASCRIPT
+═══════════════════════════════════════ -->
+<script>
+/* ─────────────────────────────────────────
+   CONSTANTS & STATE
+───────────────────────────────────────── */
+const STORAGE_KEY = 'dreamboard_v2';
+
+const THEMES = {
+  notebook:  { label:'Notebook',  emoji:'📓', canvasClass:'canvas-notebook'  },
+  polaroid:  { label:'Polaroid',  emoji:'📸', canvasClass:'canvas-polaroid'  },
+  vintage:   { label:'Vintage',   emoji:'🌹', canvasClass:'canvas-vintage'   },
+  kawaii:    { label:'Kawaii',    emoji:'🌸', canvasClass:'canvas-kawaii'    },
+  japandi:   { label:'Japandi',   emoji:'🪷', canvasClass:'canvas-japandi'   },
+  coquette:  { label:'Coquette',  emoji:'🎀', canvasClass:'canvas-coquette'  },
+  collage:   { label:'Collage',   emoji:'✂️', canvasClass:'canvas-collage'   },
+  galaxy:    { label:'Galaxy',    emoji:'🌌', canvasClass:'canvas-galaxy'    },
+};
+
+const THEME_STICKERS = {
+  notebook: ['📝','✏️','📌','📎','🖊️','📏','💡','🎯','🌟','⭐','📐','🔖'],
+  polaroid: ['📸','🎞️','🌅','🏖️','🌸','💐','🎉','🎊','🌺','🦋','💫','🌃'],
+  vintage:  ['🌹','🍷','🎭','🕰️','🌿','🦚','🌙','⚜️','🎶','📜','🌾','🍂'],
+  kawaii:   ['🌸','⭐','💖','🌈','🦄','🍓','🎀','✨','🌙','🍭','🐱','🎵'],
+  japandi:  ['🍵','🪴','🌿','🪨','🎋','🌾','🕯️','🌸','⛩️','🌙','🪷','🍃'],
+  coquette: ['🎀','🌸','🌹','💌','🪞','🩰','🕊️','💎','🌷','🫧','🩷','✨'],
+  collage:  ['✂️','📌','📰','🔖','📷','⭐','❤️','💥','🖤','🎭','🌟','📎'],
+  galaxy:   ['🌌','🪐','⭐','🌙','💫','✨','🔮','🌠','☄️','🌟','🪄','🛸'],
+};
+
+const DREAM_MESSAGES = [
+  '✨ Keep believing in your dreams.',
+  '🌸 Tiny steps count.',
+  '💫 You are capable of magic.',
+  '🌈 Your visions are becoming real.',
+  '🦋 Growth happens quietly.',
+  '🌟 Dream big, start small.',
+  '💖 You deserve everything you want.',
+  '🌙 Rest, then rise again.',
+  '🍀 Good things are coming your way.',
+  '🌺 Bloom where you are planted.',
+  '🌙 Stars can\'t shine without darkness.',
+  '🦢 Elegance is when the inside is beautiful too.',
+];
+
+let boardState   = { theme: null, elements: [] };
+let activeEl     = null;
+let dreamActive  = false;
+let _nextZ       = 10;
+let _msgIdx      = 0;
+let _pendingTheme = null;  // for theme change modal
+
+/* ─────────────────────────────────────────
+   THEME CARD BUILDER
+   containerId  — where to inject cards
+   currentTheme — which starts as active
+   onSelect(key)— callback when card clicked
+   size         — 'lg' (welcome) | 'sm' (modal)
+───────────────────────────────────────── */
+function buildThemeCards(containerId, currentTheme, onSelect) {
+  const wrap = document.getElementById(containerId);
+  wrap.innerHTML = '';
+  Object.entries(THEMES).forEach(([key, t]) => {
+    const card = document.createElement('div');
+    card.className = 'ts-card' + (key === currentTheme ? ' active' : '');
+    card.dataset.theme = key;
+    card.innerHTML = `
+      <div class="ts-swatch sw-${key}">${t.emoji}</div>
+      <span class="ts-label">${t.label}</span>
+    `;
+    card.addEventListener('click', () => {
+      wrap.querySelectorAll('.ts-card').forEach(c => c.classList.remove('active'));
+      card.classList.add('active');
+      onSelect(key);
+    });
+    wrap.appendChild(card);
+  });
+}
+
+/* ─────────────────────────────────────────
+   INITIAL THEME SELECTION
+───────────────────────────────────────── */
+let _initialTheme = 'notebook';
+
+function initThemeScreen() {
+  buildThemeCards('ts-cards', _initialTheme, key => { _initialTheme = key; });
+}
+
+function confirmThemeSelect() {
+  boardState.theme = _initialTheme;
+  boardState.elements = [];
+  saveBoardState();
+  document.getElementById('theme-screen').style.display = 'none';
+  initEditor();
+}
+
+/* ─────────────────────────────────────────
+   CHANGE THEME MODAL
+───────────────────────────────────────── */
+function openThemeModal() {
+  _pendingTheme = boardState.theme;
+  buildThemeCards('change-theme-cards', _pendingTheme, key => { _pendingTheme = key; });
+  document.getElementById('theme-modal-overlay').classList.add('open');
+}
+
+function closeThemeModal() {
+  document.getElementById('theme-modal-overlay').classList.remove('open');
+  _pendingTheme = null;
+}
+
+function confirmThemeChange() {
+  if (!_pendingTheme || _pendingTheme === boardState.theme) { closeThemeModal(); return; }
+  boardState.theme = _pendingTheme;
+  saveBoardState();
+  applyThemeVisuals(boardState.theme);
+  closeThemeModal();
+  showToast(`Theme → ${THEMES[_pendingTheme]?.label} ${THEMES[_pendingTheme]?.emoji}`);
+}
+
+document.getElementById('theme-modal-overlay').addEventListener('click', function(e) {
+  if (e.target === this) closeThemeModal();
+});
+
+/* ─────────────────────────────────────────
+   APPLY THEME VISUALS (without rebuilding elements)
+───────────────────────────────────────── */
+function applyThemeVisuals(theme) {
+  const canvas  = document.getElementById('board-canvas');
+
+  // Remove old canvas classes
+  Object.values(THEMES).forEach(t => canvas.classList.remove(t.canvasClass));
+  canvas.classList.add(THEMES[theme].canvasClass);
+
+  // Update theme pill label
+  const t = THEMES[theme];
+  document.getElementById('theme-pill-label').textContent = `${t.emoji} ${t.label}`;
+
+  // Rebuild sticker panel
+  buildStickerGrid(theme);
+
+  // Re-apply per-element theme classes (frames, text styles)
+  document.querySelectorAll('.board-el').forEach(el => {
+    const data = boardState.elements.find(d => d.id === el.dataset.id);
+    if (!data) return;
+    const inner = el.querySelector('.el-inner');
+    // Remove old theme frame/text classes
+    Object.keys(THEMES).forEach(t => {
+      inner.classList.remove('frame-' + t);
+      el.classList.remove('text-' + t);
+    });
+    if (data.type === 'image')   inner.classList.add('frame-' + theme);
+    if (data.type === 'text')    el.classList.add('text-' + theme);
+  });
+
+  // Kawaii sparkles
+  document.querySelectorAll('.kawaii-sparkle').forEach(s => s.remove());
+  if (theme === 'kawaii') addKawaiiSparkles();
+}
+
+/* ─────────────────────────────────────────
+   INIT EDITOR
+───────────────────────────────────────── */
+function initEditor() {
+  document.getElementById('app').style.display = 'flex';
+  applyThemeVisuals(boardState.theme);
+  loadBoardState();
+}
+
+function buildStickerGrid(theme) {
+  const grid = document.getElementById('sticker-grid');
+  grid.innerHTML = '';
+  (THEME_STICKERS[theme] || []).forEach(emoji => {
+    const d = document.createElement('div');
+    d.className = 'sticker-item';
+    d.textContent = emoji;
+    d.title = 'Add sticker';
+    d.onclick = () => { addSticker(emoji); };
+    grid.appendChild(d);
+  });
+}
+
+function addKawaiiSparkles() {
+  const sparks = ['✨','⭐','💫','🌟','✦'];
+  for (let i = 0; i < 10; i++) {
+    const s = document.createElement('div');
+    s.className = 'kawaii-sparkle';
+    s.textContent = sparks[i % sparks.length];
+    s.style.cssText = `left:${Math.random()*100}vw;top:${Math.random()*100}vh;font-size:${.7+Math.random()*.9}rem;animation-delay:${Math.random()*2}s`;
+    document.body.appendChild(s);
+  }
+}
+
+/* ─────────────────────────────────────────
+   LOCAL STORAGE
+───────────────────────────────────────── */
+function saveBoardState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(boardState)); }
+  catch(e) { console.warn('save failed', e); }
+}
+
+function loadBoardState() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (!raw) return;
+  try {
+    const saved = JSON.parse(raw);
+    boardState = saved;
+    if (saved.elements?.length) {
+      _nextZ = Math.max(...saved.elements.map(e => e.zIndex || 10)) + 1;
+    }
+    const canvas = document.getElementById('board-canvas');
+    canvas.innerHTML = '';
+    saved.elements.forEach(renderElement);
+  } catch(e) { console.warn('load failed', e); }
+}
+
+/** Read DOM positions → update state entry → save */
+function syncElement(el) {
+  const id  = el.dataset.id;
+  const idx = boardState.elements.findIndex(e => e.id === id);
+  if (idx === -1) return;
+  const d = boardState.elements[idx];
+  d.x        = parseFloat(el.style.left);
+  d.y        = parseFloat(el.style.top);
+  d.width    = parseFloat(el.style.width);
+  d.height   = parseFloat(el.style.height);
+  d.rotation = parseFloat(el.dataset.rotation || 0);
+  d.zIndex   = parseInt(el.style.zIndex || 10);
+  if (d.type === 'text') {
+    const tc = el.querySelector('.text-el-content');
+    if (tc) d.text = tc.innerText;
+  }
+  saveBoardState();
+}
+
+/* ─────────────────────────────────────────
+   CREATE ELEMENT
+───────────────────────────────────────── */
+function createElement(type, opts = {}) {
+  const canvas = document.getElementById('board-canvas');
+  const cw = canvas.offsetWidth  || 1000;
+  const ch = canvas.offsetHeight || 700;
+  const defaults = { image:{w:200,h:200}, text:{w:200,h:100}, sticker:{w:88,h:88} };
+  const sz = defaults[type];
+
+  const data = {
+    id:       'el_' + Date.now() + '_' + Math.random().toString(36).slice(2,6),
+    type,
+    src:      opts.src    || null,
+    text:     opts.text   || (type === 'text' ? 'Dream big ✦' : null),
+    emoji:    opts.emoji  || null,
+    x:        opts.x      != null ? opts.x : Math.round(cw/2 - sz.w/2 + (Math.random()*40-20)),
+    y:        opts.y      != null ? opts.y : Math.round(ch/2 - sz.h/2 + (Math.random()*40-20)),
+    width:    opts.width  || sz.w,
+    height:   opts.height || sz.h,
+    rotation: opts.rotation || 0,
+    zIndex:   _nextZ++,
+  };
+
+  boardState.elements.push(data);
+  saveBoardState();
+  const el = renderElement(data);
+  el.classList.add('pop-in');
+  setTimeout(() => el.classList.remove('pop-in'), 400);
+  selectEl(el);
+  return el;
+}
+
+/* ─────────────────────────────────────────
+   RENDER ELEMENT  (DOM builder)
+───────────────────────────────────────── */
+function renderElement(data) {
+  const canvas = document.getElementById('board-canvas');
+  const theme  = boardState.theme;
+
+  const el = document.createElement('div');
+  el.className  = 'board-el';
+  el.dataset.id = data.id;
+  el.dataset.rotation = data.rotation || 0;
+  el.style.cssText = `left:${data.x}px;top:${data.y}px;width:${data.width}px;height:${data.height}px;z-index:${data.zIndex};transform:rotate(${data.rotation}deg)`;
+
+  // Controls toolbar (shown when selected)
+  el.innerHTML = `
+    <div class="el-controls">
+      <button class="ctrl-btn" title="Duplicate (Ctrl+D)" onclick="duplicateEl(event,'${data.id}')">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
+      </button>
+      <div class="ctrl-divider"></div>
+      <button class="ctrl-btn" title="Bring forward" onclick="bringForward(event,'${data.id}')">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="18 15 12 9 6 15"/></svg>
+      </button>
+      <button class="ctrl-btn" title="Send backward" onclick="sendBackward(event,'${data.id}')">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div class="ctrl-divider"></div>
+      <button class="ctrl-btn del" title="Delete" onclick="deleteEl(event,'${data.id}')">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="rotate-handle" title="Rotate">↻</div>
+    <div class="el-inner"></div>
+    <div class="resize-handle"></div>
+  `;
+
+  const inner = el.querySelector('.el-inner');
+
+  /* Image */
+  if (data.type === 'image') {
+    inner.classList.add('frame-' + theme);
+    const img = document.createElement('img');
+    img.className = 'el-img';
+    img.src = data.src;
+    img.draggable = false;
+    inner.appendChild(img);
+  }
+  /* Text */
+  else if (data.type === 'text') {
+    el.classList.add('text-' + theme);
+    const tc = document.createElement('div');
+    tc.className = 'text-el-content';
+    tc.contentEditable = 'true';
+    tc.spellcheck = false;
+    tc.innerText = data.text || '';
+    tc.addEventListener('input', () => syncElement(el));
+    tc.addEventListener('mousedown', e => e.stopPropagation());
+    inner.appendChild(tc);
+  }
+  /* Sticker */
+  else if (data.type === 'sticker') {
+    const sc = document.createElement('div');
+    sc.className = 'sticker-content';
+    sc.textContent = data.emoji || '⭐';
+    inner.appendChild(sc);
+  }
+
+  makeDraggable(el);
+  makeResizable(el);
+  makeRotatable(el);
+
+  el.addEventListener('mousedown', e => {
+    const tag = e.target;
+    if (tag.classList.contains('ctrl-btn'))     return;
+    if (tag.classList.contains('resize-handle'))return;
+    if (tag.classList.contains('rotate-handle'))return;
+    selectEl(el);
+  });
+
+  canvas.appendChild(el);
+  return el;
+}
+
+/* ─────────────────────────────────────────
+   SELECTION
+───────────────────────────────────────── */
+function selectEl(el) {
+  deselectAll();
+  activeEl = el;
+  el.classList.add('selected');
+}
+
+function deselectAll(e) {
+  if (e && e.target.closest('.board-el')) return;
+  if (activeEl) { activeEl.classList.remove('selected'); activeEl = null; }
+}
+
+/* ─────────────────────────────────────────
+   DRAG
+───────────────────────────────────────── */
+function makeDraggable(el) {
+  let sx, sy, ox, oy, on = false;
+
+  el.addEventListener('mousedown', down);
+  el.addEventListener('touchstart', down, { passive:true });
+
+  function down(e) {
+    if (e.target.classList.contains('ctrl-btn'))     return;
+    if (e.target.classList.contains('resize-handle'))return;
+    if (e.target.classList.contains('rotate-handle'))return;
+    if (e.target.classList.contains('text-el-content')) return;
+    on = true;
+    const p = e.touches ? e.touches[0] : e;
+    sx = p.clientX; sy = p.clientY;
+    ox = parseFloat(el.style.left)||0;
+    oy = parseFloat(el.style.top) ||0;
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup',   up);
+    window.addEventListener('touchmove', move, { passive:false });
+    window.addEventListener('touchend',  up);
+  }
+  function move(e) {
+    if (!on) return;
+    if (e.cancelable) e.preventDefault();
+    const p = e.touches ? e.touches[0] : e;
+    el.style.left = (ox + p.clientX - sx) + 'px';
+    el.style.top  = (oy + p.clientY - sy) + 'px';
+  }
+  function up() {
+    if (!on) return; on = false;
+    syncElement(el);
+    window.removeEventListener('mousemove', move);
+    window.removeEventListener('mouseup',   up);
+    window.removeEventListener('touchmove', move);
+    window.removeEventListener('touchend',  up);
+  }
+}
+
+/* ─────────────────────────────────────────
+   RESIZE
+───────────────────────────────────────── */
+function makeResizable(el) {
+  const h = el.querySelector('.resize-handle');
+  let sx, sy, sw, sh;
+  h.addEventListener('mousedown', e => {
+    e.stopPropagation(); e.preventDefault();
+    sx=e.clientX; sy=e.clientY;
+    sw=parseFloat(el.style.width); sh=parseFloat(el.style.height);
+    const mv = e => {
+      el.style.width  = Math.max(50, sw + e.clientX - sx) + 'px';
+      el.style.height = Math.max(40, sh + e.clientY - sy) + 'px';
+    };
+    const up = () => {
+      syncElement(el);
+      window.removeEventListener('mousemove', mv);
+      window.removeEventListener('mouseup',   up);
+    };
+    window.addEventListener('mousemove', mv);
+    window.addEventListener('mouseup',   up);
+  });
+}
+
+/* ─────────────────────────────────────────
+   ROTATE
+───────────────────────────────────────── */
+function makeRotatable(el) {
+  const h = el.querySelector('.rotate-handle');
+  h.addEventListener('mousedown', e => {
+    e.stopPropagation(); e.preventDefault();
+    const r = el.getBoundingClientRect();
+    const cx = r.left + r.width/2, cy = r.top + r.height/2;
+    const mv = e => {
+      const a = Math.atan2(e.clientY-cy, e.clientX-cx)*180/Math.PI + 90;
+      el.dataset.rotation = a;
+      el.style.transform  = `rotate(${a}deg)`;
+    };
+    const up = () => {
+      syncElement(el);
+      window.removeEventListener('mousemove', mv);
+      window.removeEventListener('mouseup',   up);
+    };
+    window.addEventListener('mousemove', mv);
+    window.addEventListener('mouseup',   up);
+  });
+}
+
+/* ─────────────────────────────────────────
+   ELEMENT ACTIONS
+───────────────────────────────────────── */
+function deleteEl(e, id) {
+  e.stopPropagation();
+  document.querySelector(`[data-id="${id}"]`)?.remove();
+  boardState.elements = boardState.elements.filter(x => x.id !== id);
+  if (activeEl?.dataset.id === id) activeEl = null;
+  saveBoardState();
+  showToast('Deleted');
+}
+
+function duplicateEl(e, id) {
+  e.stopPropagation();
+  const data = boardState.elements.find(x => x.id === id);
+  if (!data) return;
+  createElement(data.type, { ...data, id:null, x:data.x+24, y:data.y+24 });
+  showToast('Duplicated ⧉');
+}
+
+function bringForward(e, id) {
+  e.stopPropagation();
+  const el = document.querySelector(`[data-id="${id}"]`);
+  if (!el) return;
+  el.style.zIndex = parseInt(el.style.zIndex||10)+1;
+  syncElement(el);
+}
+
+function sendBackward(e, id) {
+  e.stopPropagation();
+  const el = document.querySelector(`[data-id="${id}"]`);
+  if (!el) return;
+  el.style.zIndex = Math.max(1, parseInt(el.style.zIndex||10)-1);
+  syncElement(el);
+}
+
+/* ─────────────────────────────────────────
+   ADD IMAGE
+───────────────────────────────────────── */
+function handleImageUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    createElement('image', { src: e.target.result });
+    showToast('Image added 🖼️');
+  };
+  reader.readAsDataURL(file);
+  event.target.value = '';
+}
+
+/* ─────────────────────────────────────────
+   ADD STICKER
+───────────────────────────────────────── */
+function addSticker(emoji) {
+  createElement('sticker', { emoji });
+  showToast(`${emoji} added`);
+}
+
+/* ─────────────────────────────────────────
+   TEXT MODAL
+───────────────────────────────────────── */
+function openTextModal() {
+  document.getElementById('text-modal-overlay').classList.add('open');
+  const ta = document.getElementById('modal-textarea');
+  ta.value = '';
+  setTimeout(() => ta.focus(), 80);
+}
+
+function closeTextModal() {
+  document.getElementById('text-modal-overlay').classList.remove('open');
+}
+
+function confirmText() {
+  const text = document.getElementById('modal-textarea').value.trim();
+  closeTextModal();
+  if (text) { createElement('text', { text }); showToast('Note added ✏️'); }
+}
+
+document.getElementById('text-modal-overlay').addEventListener('click', function(e) {
+  if (e.target === this) closeTextModal();
+});
+document.getElementById('modal-textarea').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) confirmText();
+});
+
+/* ─────────────────────────────────────────
+   DREAM MODE
+───────────────────────────────────────── */
+function toggleDreamMode() {
+  dreamActive = !dreamActive;
+  const overlay = document.getElementById('dream-overlay');
+  const topbar  = document.getElementById('topbar');
+  const sidebar  = document.getElementById('sidebar');
+  const btnDream = document.getElementById('btn-dream');
+
+  if (dreamActive) {
+    overlay.classList.add('active');
+    topbar.style.display  = 'none';
+    sidebar.style.display = 'none';
+    cycleMessage();
+    showToast('Dream Mode 🌙 — click the message for a new one');
+  } else {
+    overlay.classList.remove('active');
+    topbar.style.display  = '';
+    sidebar.style.display = '';
+  }
+}
+
+function cycleMessage() {
+  _msgIdx = (_msgIdx + 1) % DREAM_MESSAGES.length;
+  document.getElementById('dream-companion').textContent = DREAM_MESSAGES[_msgIdx];
+}
+
+/* ─────────────────────────────────────────
+   EXPORT AS WALLPAPER
+───────────────────────────────────────── */
+async function exportBoard() {
+  showToast('Preparing export…');
+  const topbar  = document.getElementById('topbar');
+  const sidebar  = document.getElementById('sidebar');
+
+  // Temporarily hide chrome
+  topbar.style.visibility  = 'hidden';
+  sidebar.style.visibility = 'hidden';
+  document.querySelectorAll('.el-controls,.resize-handle,.rotate-handle').forEach(n=>n.style.visibility='hidden');
+  document.querySelectorAll('.board-el.selected').forEach(n=>n.classList.remove('selected'));
+
+  const canvas = document.getElementById('board-canvas');
+  try {
+    const c = await html2canvas(canvas, {
+      scale: 2,
+      useCORS: true,
+      allowTaint: true,
+      backgroundColor: null,
+      logging: false,
+    });
+    const a = document.createElement('a');
+    a.download = 'dreamboard.png';
+    a.href = c.toDataURL('image/png', 1.0);
+    a.click();
+    showToast('Saved as dreamboard.png ✨');
+  } catch(err) {
+    console.error(err);
+    showToast('Export failed — remove external images & try again');
+  } finally {
+    topbar.style.visibility  = '';
+    sidebar.style.visibility = '';
+    document.querySelectorAll('.el-controls,.resize-handle,.rotate-handle').forEach(n=>n.style.visibility='');
+  }
+}
+
+/* ─────────────────────────────────────────
+   RESET CONFIRM
+───────────────────────────────────────── */
+function openConfirm()  { document.getElementById('confirm-overlay').classList.add('open'); }
+function closeConfirm() { document.getElementById('confirm-overlay').classList.remove('open'); }
+function doReset() {
+  localStorage.removeItem(STORAGE_KEY);
+  location.reload();
+}
+document.getElementById('confirm-overlay').addEventListener('click', function(e) {
+  if (e.target === this) closeConfirm();
+});
+
+/* ─────────────────────────────────────────
+   TOAST
+───────────────────────────────────────── */
+let _toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+/* ─────────────────────────────────────────
+   KEYBOARD SHORTCUTS
+───────────────────────────────────────── */
+document.addEventListener('keydown', e => {
+  if ((e.key === 'Delete' || e.key === 'Backspace') && activeEl) {
+    const f = document.activeElement;
+    if (f?.classList.contains('text-el-content')) return;
+    deleteEl(e, activeEl.dataset.id);
+  }
+  if (e.key === 'Escape') {
+    deselectAll();
+    if (dreamActive) toggleDreamMode();
+    closeTextModal();
+    closeThemeModal();
+    closeConfirm();
+  }
+  if (e.key === 'd' && (e.ctrlKey||e.metaKey) && activeEl) {
+    e.preventDefault();
+    duplicateEl(e, activeEl.dataset.id);
+  }
+});
+
+/* ─────────────────────────────────────────
+   BOOT
+───────────────────────────────────────── */
+(function boot() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (raw) {
+    try {
+      const saved = JSON.parse(raw);
+      if (saved.theme) {
+        boardState = saved;
+        document.getElementById('theme-screen').style.display = 'none';
+        initEditor();
+        return;
+      }
+    } catch(e) {}
+  }
+  // First time — show theme selection
+  initThemeScreen();
+  document.getElementById('theme-screen').style.display = 'flex';
+})();
+</script>
+</body>
+</html>
